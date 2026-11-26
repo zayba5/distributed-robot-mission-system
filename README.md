@@ -94,6 +94,32 @@ python3 scripts/load_test.py
 
 The load test submits multiple missions concurrently and reports successful requests, failed requests, average latency, p95 latency, and total test time.
 
+## Dashboard
+
+The Mission Service serves a small same-origin browser dashboard. Once the
+services are running, open:
+
+[http://localhost:5000/](http://localhost:5000/)
+
+Also available at:
+
+[http://localhost:5000/ui](http://localhost:5000/ui)
+
+The dashboard lets you:
+
+- submit a mission (`start_x`, `start_y`, `destination_x`, `destination_y`, `priority`);
+- see the created mission ID and watch its status update every 2 seconds;
+- view mission status, assigned robot ID, and start/destination coordinates
+  with clear `QUEUED` / `ASSIGNED` / `COMPLETED` labels;
+- see a health indicator that polls `GET /health`.
+
+The dashboard is plain HTML, CSS, and JavaScript served by the Mission Service
+and uses relative API URLs, so it works through the existing Docker port
+mapping with no extra service. For verification steps, see
+`tests/frontend/VERIFICATION.md`.
+
+If port `5000` is remapped on the host, open the dashboard at the new host port.
+
 ## API Documentation
 
 When the Mission Service is running, interactive FastAPI documentation is available at:

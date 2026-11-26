@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Robot Mission Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header>
+    <h1>Robot Mission Dashboard</h1>
+    <div class="health">
+      <span>Mission Service:</span>
+      <span id="health-indicator" class="badge badge-unknown">CHECKING…</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Submit a mission</h2>
+      <form id="mission-form">
+        <div class="grid">
+          <label>start_x
+            <input type="number" id="start_x" value="0" required />
+          </label>
+          <label>start_y
+            <input type="number" id="start_y" value="0" required />
+          </label>
+          <label>destination_x
+            <input type="number" id="destination_x" value="5" required />
+          </label>
+          <label>destination_y
+            <input type="number" id="destination_y" value="5" required />
+          </label>
+          <label>priority
+            <input type="number" id="priority" value="1" min="1" required />
+          </label>
+        </div>
+        <button type="submit" id="submit-btn">Create mission</button>
+        <p id="form-error" class="error" hidden></p>
+      </form>
+    </section>
+
+    <section class="card" id="status-card" hidden>
+      <h2>Selected mission</h2>
+      <dl class="status-grid">
+        <dt>Mission ID</dt><dd id="m-id">—</dd>
+        <dt>Status</dt><dd><span id="m-status" class="badge badge-unknown">—</span></dd>
+        <dt>Assigned robot</dt><dd id="m-robot">—</dd>
+        <dt>Start</dt><dd id="m-start">—</dd>
+        <dt>Destination</dt><dd id="m-dest">—</dd>
+      </dl>
+      <p id="poll-note" class="note">Polling every 2 seconds…</p>
+    </section>
+
+    <section class="card">
+      <h2>Mission overview</h2>
+      <div class="summary">
+        <div class="summary-item">
+          <span class="summary-value" id="count-total">0</span>
+          <span class="summary-label">Total</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-value" id="count-queued">0</span>
+          <span class="summary-label badge badge-queued">Queued</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-value" id="count-assigned">0</span>
+          <span class="summary-label badge badge-assigned">Assigned</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-value" id="count-completed">0</span>
+          <span class="summary-label badge badge-completed">Completed</span>
+        </div>
+      </div>
+      <p id="list-error" class="error" hidden></p>
+      <table class="missions-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Status</th>
+            <th>Robot</th>
+            <th>Start</th>
+            <th>Destination</th>
+            <th>Priority</th>
+          </tr>
+        </thead>
+        <tbody id="missions-body">
+          <tr><td colspan="6" class="empty">No missions yet.</td></tr>
+        </tbody>
+      </table>
+      <p id="refresh-note" class="note">Last updated: never</p>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
