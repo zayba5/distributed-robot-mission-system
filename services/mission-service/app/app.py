@@ -8,6 +8,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from app.metrics import setup_metrics
+
 
 def _mission_row_to_dict(row):
     return {
@@ -29,6 +31,10 @@ INDEX_FILE = os.path.join(STATIC_DIR, "index.html")
 
 # Serve dashboard assets (CSS/JS) under /static so API routes are never shadowed.
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+# Prometheus instrumentation: request/error counters, latency histogram, and a
+# /metrics endpoint. Observes requests only; does not change their behavior.
+setup_metrics(app, "mission-service")
 
 
 class MissionRequest(BaseModel):

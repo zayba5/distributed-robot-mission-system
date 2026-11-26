@@ -1,0 +1,31 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  # Each job uses DNS service discovery against the Compose service name.
+  # Docker's embedded DNS returns one A record per running container, so
+  # scaling a service (e.g. --scale scheduler-service=2) adds scrape targets
+  # automatically without editing this file or adding a load balancer.
+
+  - job_name: mission-service
+    dns_sd_configs:
+      - names: ['mission-service']
+        type: A
+        port: 5000
+
+  - job_name: scheduler-service
+    dns_sd_configs:
+      - names: ['scheduler-service']
+        type: A
+        port: 5001
+
+  - job_name: robot-simulator
+    dns_sd_configs:
+      - names: ['robot-simulator']
+        type: A
+        port: 5002
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']

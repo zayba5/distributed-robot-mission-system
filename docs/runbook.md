@@ -44,6 +44,26 @@ continue processing them. Do not claim full recovery for a simulator failure:
 the design review records the missing lease/heartbeat mechanism as a known
 limitation.
 
+## Metrics and SLO demonstration
+
+Prometheus scrapes every service's `/metrics` endpoint via DNS service
+discovery, so scheduler replicas are picked up automatically.
+
+```bash
+docker compose up --build -d
+# Prometheus UI and scrape targets:
+#   http://localhost:9090
+#   http://localhost:9090/targets
+python3 scripts/load_test.py
+python3 scripts/metrics_snapshot.py        # request/error counts, p50/p99, SLO
+```
+
+The SLO is "99% of POST /missions requests complete within 200 ms during the
+demo workload," with a 1% error budget over all POST /missions requests; HTTP
+errors are reported separately from latency violations. See
+[observability.md](observability.md) for metric names, PromQL queries, and the
+before/during/after failure-test procedure.
+
 ## Cleanup
 
 ```bash

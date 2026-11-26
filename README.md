@@ -120,6 +120,23 @@ mapping with no extra service. For verification steps, see
 
 If port `5000` is remapped on the host, open the dashboard at the new host port.
 
+## Metrics and Monitoring
+
+Each service exposes a Prometheus `GET /metrics` endpoint. A Prometheus
+container scrapes them via DNS service discovery and is available at:
+
+[http://localhost:9090](http://localhost:9090)
+
+A terminal snapshot of request/error counts, p50/p99 latency, and the
+`POST /missions` SLO is available with:
+
+```bash
+python3 scripts/metrics_snapshot.py
+```
+
+See `docs/observability.md` for metric names, the SLO and error budget, PromQL
+queries, and the demo procedure.
+
 ## API Documentation
 
 When the Mission Service is running, interactive FastAPI documentation is available at:
