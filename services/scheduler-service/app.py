@@ -1,13 +1,30 @@
 import os
+import socket
 import threading
 import time
 
 import psycopg2
 import requests
 from fastapi import FastAPI
+from prometheus_client import Counter
+
+from metrics import setup_metrics
 
 
 app = FastAPI(title="Scheduler Service")
+
+# Prometheus instrumentation (request/error counters, latency, /metrics).
+_metrics_registry = setup_metrics(app, "scheduler-service")
+
+# Assignment counter: incremented once per mission the scheduler assigns. This
+# is observation only; it does not change the scheduling algorithm or SQL.
+scheduler_assignments_total = Counter(
+    "scheduler_assignments_total",
+    "Total missions assigned to a robot by this scheduler instance.",
+    ["service", "instance_id"],
+    registry=_metrics_registry,
+)
+_INSTANCE_ID = socket.gethostname()
 
 
 def get_db():
@@ -72,6 +89,10 @@ def scheduler_loop():
                         (robot_id,),
                     )
                     conn.commit()
+                    scheduler_assignments_total.labels(
+                        service="scheduler-service",
+                        instance_id=_INSTANCE_ID,
+                    ).inc()
                     print(f"Assigned mission {mission_id} to robot {robot_id}")
 
                     try:

@@ -6,8 +6,13 @@ import psycopg2
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from metrics import setup_metrics
+
 
 app = FastAPI(title="Robot Simulator")
+
+# Prometheus instrumentation (request/error counters, latency, /metrics).
+setup_metrics(app, "robot-simulator")
 
 
 class ExecutionRequest(BaseModel):
