@@ -1,8 +1,8 @@
 """Terminal metrics snapshot for the demo.
 
-Queries the Prometheus HTTP API and prints a compact summary: per-service
-request and error counts, p50/p99 latency, and the POST /missions SLO
-attainment plus error-budget consumption.
+Queries the Prometheus HTTP API and prints a compact summary per service
+instance: request and error counts, p50/p99 latency, and the POST /missions
+SLO attainment plus error-budget consumption.
 
 Standard library only (urllib); no extra dependency. Prometheus must be
 running (docker compose up brings it up on :9090).
@@ -29,8 +29,8 @@ SLO_BUCKET = "0.2"  # 200 ms bucket boundary
 MISSION_SELECTOR = 'service="mission-service",path="/missions",method="POST"'
 
 
-def query(prom_url, expr):
-    """Run an instant query and return the scalar result, or None."""
+def query_result(prom_url, expr):
+    """Run an instant query and return the Prometheus result list."""
     url = prom_url.rstrip("/") + "/api/v1/query?" + urllib.parse.urlencode(
         {"query": expr}
     )
@@ -46,11 +46,31 @@ def query(prom_url, expr):
     result = payload["data"]["result"]
     if not result:
         return None
-    # Instant vector: take the first sample's value.
+    return result
+
+
+def query(prom_url, expr):
+    """Run an instant query and return the first scalar, or None."""
+    result = query_result(prom_url, expr)
+    if not result:
+        return None
     try:
         return float(result[0]["value"][1])
     except (KeyError, IndexError, ValueError):
         return None
+
+
+def vector_by_instance(prom_url, expr):
+    """Return {instance_id: value} for an instant vector query."""
+    values = {}
+    for sample in query_result(prom_url, expr) or []:
+        labels = sample.get("metric", {})
+        instance = labels.get("instance_id", "unknown")
+        try:
+            values[instance] = float(sample["value"][1])
+        except (KeyError, IndexError, ValueError):
+            values[instance] = None
+    return values
 
 
 def fmt(value, suffix="", scale=1.0):
@@ -77,32 +97,38 @@ def main():
     print("=" * 64)
 
     # Per-service totals and latency.
-    print(f"\n{'service':<20}{'requests':>10}{'errors':>8}"
+    print(f"\n{'service':<20}{'instance':<16}{'requests':>10}{'errors':>8}"
           f"{'p50 ms':>10}{'p99 ms':>10}")
-    print("-" * 64)
+    print("-" * 80)
     for svc in SERVICES:
         sel = f'service="{svc}"'
-        requests_total = query(prom, f"sum(http_requests_total{{{sel}}})")
-        errors_total = query(
-            prom, f'sum(http_requests_total{{{sel},status_code=~"5.."}})'
+        requests_by_instance = vector_by_instance(
+            prom, f"sum by (instance_id) (increase(http_requests_total{{{sel}}}[{w}]))"
         )
-        p50 = query(
+        errors_by_instance = vector_by_instance(
             prom,
-            f"histogram_quantile(0.5, sum by (le) "
+            f'sum by (instance_id) (increase(http_requests_total{{{sel},status_code=~"5.."}}[{w}]))',
+        )
+        p50_by_instance = vector_by_instance(
+            prom,
+            f"histogram_quantile(0.5, sum by (instance_id, le) "
             f"(rate(http_request_duration_seconds_bucket{{{sel}}}[{w}])))",
         )
-        p99 = query(
+        p99_by_instance = vector_by_instance(
             prom,
-            f"histogram_quantile(0.99, sum by (le) "
+            f"histogram_quantile(0.99, sum by (instance_id, le) "
             f"(rate(http_request_duration_seconds_bucket{{{sel}}}[{w}])))",
         )
-        print(
-            f"{svc:<20}"
-            f"{fmt(requests_total):>10}"
-            f"{fmt(errors_total or 0):>8}"
-            f"{fmt(p50, scale=1000):>10}"
-            f"{fmt(p99, scale=1000):>10}"
-        )
+        instances = sorted(set(requests_by_instance) | set(errors_by_instance))
+        if not instances:
+            print(f"{svc:<20}{'n/a':<16}{'n/a':>10}{'n/a':>8}{'n/a':>10}{'n/a':>10}")
+            continue
+        for instance in instances:
+            print(f"{svc:<20}{instance[:15]:<16}"
+                  f"{fmt(requests_by_instance.get(instance)):>10}"
+                  f"{fmt(errors_by_instance.get(instance, 0)):>8}"
+                  f"{fmt(p50_by_instance.get(instance), scale=1000):>10}"
+                  f"{fmt(p99_by_instance.get(instance), scale=1000):>10}")
 
     # Scheduler assignment counter.
     assigns = query(prom, "sum(scheduler_assignments_total)")
