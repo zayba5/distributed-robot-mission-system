@@ -10,7 +10,7 @@ running (docker compose up brings it up on :9090).
 Usage:
     python3 scripts/metrics_snapshot.py
     python3 scripts/metrics_snapshot.py --window 10m
-    python3 scripts/metrics_snapshot.py --prometheus http://localhost:9090
+    python3 scripts/metrics_snapshot.py --prometheus http://127.0.0.1:9090
 """
 
 import argparse
@@ -61,7 +61,7 @@ def fmt(value, suffix="", scale=1.0):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--prometheus", default="http://localhost:9090")
+    parser.add_argument("--prometheus", default="http://127.0.0.1:9090")
     parser.add_argument(
         "--window",
         default="5m",

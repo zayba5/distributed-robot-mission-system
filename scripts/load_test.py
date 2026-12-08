@@ -3,7 +3,7 @@ import concurrent.futures
 import time
 import statistics
 
-URL = "http://localhost:5000/missions"
+URL = "http://127.0.0.1:5000/missions"
 
 TOTAL_REQUESTS = 100
 CONCURRENT_USERS = 20
